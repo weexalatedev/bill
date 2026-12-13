@@ -39,6 +39,10 @@
 
   --color-moment: #0f1f1a;
 
+  /* Layout containers: max-w-content (marketing), max-w-wide (console). */
+  --container-content: 76rem;
+  --container-wide: 100rem;
+
   --radius-control: 0.625rem;
   --radius-card: 1rem;
   --radius-panel: 1.25rem;
@@ -367,4 +371,40 @@ table {
   .eos-card[data-interactive]:hover {
     transform: none;
   }
+}
+
+/* ── Landing ─────────────────────────────────────────────────────────── */
+/* The landing's dark sections are moment surfaces — same gradient token. */
+.eos-hero {
+  background: var(--eos-moment-gradient);
+}
+
+.eos-frame {
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(18 19 20 / 0.08),
+    0 30px 80px -30px rgb(11 12 13 / 0.55),
+    0 12px 24px -12px rgb(11 12 13 / 0.25);
+  overflow: hidden;
+}
+
+@keyframes eos-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.eos-float { animation: eos-float 6s var(--ease-eos) infinite; }
+
+@keyframes eos-marquee {
+  to { transform: translateX(-50%); }
+}
+.eos-marquee { animation: eos-marquee 40s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .eos-float, .eos-marquee { animation: none !important; }
+}
+
+@keyframes eos-progress {
+  from { width: 0; }
+  to { width: 100%; }
 }

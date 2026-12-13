@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { FEATURES } from './Landing';
+import { FEATURES } from '../../components/marketing/features';
 
 export default function FeaturesPage() {
   return (

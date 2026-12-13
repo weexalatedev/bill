@@ -17,6 +17,7 @@ import { plansRouter } from './plans.js';
 import { subscriptionRouter } from './subscription.js';
 import { consumptionRouter } from './consumption.js';
 import { connectorRouter } from './connector.js';
+import { alertsRouter, budgetsRouter, carbonRouter, contractsRouter, reportsRouter } from './insights.js';
 
 export const apiRouter = Router();
 
@@ -46,6 +47,11 @@ apiRouter.use('/account', requireUser, requireActiveSubscription, accountRouter)
 apiRouter.use('/consumption', requireUser, requireActiveSubscription, consumptionRouter);
 apiRouter.use('/copilot', requireUser, requireActiveSubscription, copilotRouter);
 apiRouter.use('/connector', requireUser, requireActiveSubscription, connectorRouter);
+apiRouter.use('/carbon', requireUser, requireActiveSubscription, carbonRouter);
+apiRouter.use('/budgets', requireUser, requireActiveSubscription, budgetsRouter);
+apiRouter.use('/contracts', requireUser, requireActiveSubscription, contractsRouter);
+apiRouter.use('/alerts', requireUser, requireActiveSubscription, alertsRouter);
+apiRouter.use('/reports', requireUser, requireActiveSubscription, reportsRouter);
 
 /**
  * Public bootstrap config. Lets the web and mobile apps discover the auth mode,

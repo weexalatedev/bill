@@ -170,6 +170,42 @@ async function main(): Promise<void> {
     `status=${uploads.status} (R2 ${uploads.status === 503 ? 'not configured' : 'configured'})`,
   );
 
+  // 9. Insights: carbon, budgets, contracts, alerts, reports
+  const carbon = await api('/api/carbon', {}, token);
+  check('carbon summary', carbon.status === 200 && carbon.body.carbon.totals.totalTonnes > 0,
+    `${carbon.body?.carbon?.totals?.totalTonnes} tCO2e`);
+  const budgets = await api('/api/budgets', {}, token);
+  check('budgets seeded for demo', budgets.status === 200 && budgets.body.budgets.portfolio.budgetGbp > 0);
+  const setBudget = await api('/api/budgets/portfolio', { method: 'PUT', body: JSON.stringify({ annualGbp: 2000000 }) }, token);
+  check('budget update persists', setBudget.status === 200 && setBudget.body.budgets.portfolio.status === 'on-track');
+  const badBudget = await api('/api/budgets/portfolio', { method: 'PUT', body: JSON.stringify({ annualGbp: -1 }) }, token);
+  check('invalid budget rejected', badBudget.status === 400);
+  const contracts = await api('/api/contracts', {}, token);
+  check('contracts listed', contracts.status === 200 && contracts.body.contracts.length >= 6);
+  check('out-of-contract site detected', contracts.body.contracts.some((c: any) => c.stage === 'out-of-contract'));
+  const createdContract = await api('/api/contracts', { method: 'POST', body: JSON.stringify({
+    siteId: contracts.body.uncoveredSites[0]?.id ?? 's9', supplier: 'Test Supplier', startDate: '2026-01-01', endDate: '2027-12-31', unitRateP: 22, annualKwh: 100000,
+  }) }, token);
+  check('contract created', createdContract.status === 201 && createdContract.body.contract.annualCostGbp > 0);
+  const patched = await api(`/api/contracts/${createdContract.body.contract.id}`, { method: 'PATCH', body: JSON.stringify({ unitRateP: 20 }) }, token);
+  check('contract updated', patched.status === 200 && patched.body.contract.unitRateP === 20);
+  const removed = await api(`/api/contracts/${createdContract.body.contract.id}`, { method: 'DELETE' }, token);
+  check('contract deleted', removed.status === 204);
+  const alerts = await api('/api/alerts', {}, token);
+  check('alerts derived', alerts.status === 200 && alerts.body.open > 0, `${alerts.body.open} open`);
+  const first = alerts.body.alerts[0];
+  const acked = await api(`/api/alerts/${encodeURIComponent(first.id)}/ack`, { method: 'POST' }, token);
+  check('alert acknowledged', acked.body.open === alerts.body.open - 1);
+  const ackAll = await api('/api/alerts/ack-all', { method: 'POST' }, token);
+  check('all alerts acknowledged', ackAll.body.open === 0);
+  const report = await api('/api/reports/summary', {}, token);
+  check('report summary', report.status === 200 && report.body.report.headline.monthSpendGbp > 0);
+  const csvRes = await fetch(`${base}/api/reports/export/invoices.csv`, { headers: { Authorization: `Bearer ${token}` } });
+  const csvText = await csvRes.text();
+  check('invoice CSV export', csvRes.status === 200 && csvText.startsWith('id,site,supplier'));
+  const noAuth = await api('/api/carbon');
+  check('insights require auth', noAuth.status === 401);
+
   servers.close();
   await disconnectDb();
   await mongod.stop();

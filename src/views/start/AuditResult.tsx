@@ -73,7 +73,7 @@ export default function AuditResult({
             {canSave ? (
               <>
                 <p className="mt-3 text-sm text-neutral-300">You could save</p>
-                <p className="text-[#f5f5f4] mt-1 flex items-baseline gap-3 text-6xl font-semibold tracking-tight tabular-nums">
+                <div className="text-[#f5f5f4] mt-1 flex items-baseline gap-3 text-6xl font-semibold tracking-tight tabular-nums">
                   {gbp(saving)}
                   <EvidenceMark
                     state="estimated"
@@ -87,7 +87,7 @@ export default function AuditResult({
                       source: 'Your bill lines and the published domestic reference rate for your region.',
                     }}
                   />
-                </p>
+                </div>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-300">
                   You paid {gbp(actual ?? 0)} for this period. At the UK median rate for your usage
                   it would be about {gbp(expected ?? 0)} — you are{' '}

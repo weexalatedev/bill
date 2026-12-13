@@ -105,11 +105,11 @@ export default function Dashboard() {
           {account.name} · {account.sites} site{account.sites === 1 ? '' : 's'}
           {latestPeriod ? ` · latest bill ${latestPeriod}` : ' · no bills yet'}
         </p>
-        <p className="flex items-center gap-4 text-xs text-text-2">
+        <div className="flex items-center gap-4 text-xs text-text-2">
           <EvidenceMark state="verified" label />
           <EvidenceMark state="estimated" label />
           <EvidenceMark state="issue" label />
-        </p>
+        </div>
       </div>
 
       {(sites.length === 0 || invoices.length === 0) && (

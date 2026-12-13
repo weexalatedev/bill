@@ -54,7 +54,7 @@ export default function PlanPulse({ onOpenTab }: { onOpenTab: (tab: DashboardTab
           <p className="text-[12px] font-medium text-[#c9d6cf]">
             Verified £ saved per site per year
           </p>
-          <p className="mt-1 flex items-baseline gap-2.5 font-mono text-4xl font-semibold leading-none tracking-tight text-[#f5f5f4] tabular-nums">
+          <div className="mt-1 flex items-baseline gap-2.5 font-mono text-4xl font-semibold leading-none tracking-tight text-[#f5f5f4] tabular-nums">
             {gbp(metrics.savings)}
             <EvidenceMark
               state="verified"
@@ -68,7 +68,7 @@ export default function PlanPulse({ onOpenTab }: { onOpenTab: (tab: DashboardTab
                 source: 'Your own invoices and the pre-optimisation baseline held per site.',
               }}
             />
-          </p>
+          </div>
           <p className="mt-1.5 text-xs text-[#c9d6cf]">
             Baseline vs actual across {sites.length} site{sites.length === 1 ? '' : 's'} ·{' '}
             {metrics.savingsRate.toFixed(1)}% below the pre-optimisation baseline

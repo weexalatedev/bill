@@ -13,6 +13,9 @@ import {
   MonthlyModel,
   SiteModel,
   UploadModel,
+  BudgetModel,
+  ContractModel,
+  AlertAckModel,
 } from '../models/index.js';
 import {
   account as demoAccount,
@@ -54,6 +57,9 @@ export async function provisionWorkspace(
       AssetMixModel.deleteMany({ ownerId }),
       AccountModel.deleteMany({ ownerId }),
       UploadModel.deleteMany({ ownerId }),
+      BudgetModel.deleteMany({ ownerId }),
+      ContractModel.deleteMany({ ownerId }),
+      AlertAckModel.deleteMany({ ownerId }),
     ]);
   }
 
@@ -168,6 +174,8 @@ export async function removeSite(ownerId: string, id: string): Promise<boolean> 
     SiteModel.deleteOne({ ownerId, id }),
     InvoiceModel.deleteMany({ ownerId, siteId: id }),
     ActionModel.deleteMany({ ownerId, siteId: id }),
+    ContractModel.deleteMany({ ownerId, siteId: id }),
+    BudgetModel.deleteMany({ ownerId, scope: id }),
   ]);
 
   await syncSiteCount(ownerId);

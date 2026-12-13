@@ -1,5 +1,5 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 
 /**
@@ -53,35 +53,84 @@ export default function EvidenceMark({
   );
 
   if (!evidence) return body;
+  return <EvidenceDisclosure state={state} evidence={evidence} body={body} />;
+}
+
+/**
+ * The evidence drawer. Built only from phrasing content (span + button) so the
+ * mark is valid HTML wherever a figure sits — including inside a <p>, where a
+ * <details>/<div>/<ul> would be a hydration error.
+ */
+function EvidenceDisclosure({
+  state,
+  evidence,
+  body,
+}: {
+  state: EvidenceState;
+  evidence: Evidence;
+  body: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
 
   return (
-    <details className="eos-evidence-details relative inline-block">
-      <summary title={`${LABEL[state]} — show the evidence`} aria-label={`${LABEL[state]} — show the evidence`}>
+    <span ref={ref} className="eos-evidence-details relative inline-block">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        title={`${LABEL[state]} — show the evidence`}
+        aria-label={`${LABEL[state]} — show the evidence`}
+        className="inline-flex cursor-pointer items-center"
+      >
         {body}
-      </summary>
-      <div className="absolute right-0 z-30 mt-2 w-72 rounded-[var(--radius-card)] border border-hairline bg-raised p-3 text-left shadow-[var(--eos-card-shadow)]">
-        <p
-          className={cx(
-            'eos-evidence text-[11px] font-semibold',
-            state === 'verified' && 'text-verified',
-            state === 'estimated' && 'text-estimated',
-            state === 'issue' && 'text-issue',
-          )}
-          data-state={state}
+      </button>
+      {open && (
+        <span
+          role="dialog"
+          className="absolute right-0 z-30 mt-2 block w-72 rounded-[var(--radius-card)] border border-hairline bg-raised p-3 text-left font-sans text-base font-normal tracking-normal shadow-[var(--eos-card-shadow)]"
         >
-          {LABEL[state]}
-        </p>
-        <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-text-2">
-          {evidence.inputs.map((input) => (
-            <li key={input}>· {input}</li>
-          ))}
-        </ul>
-        <p className="mt-2 border-t border-hairline pt-2 text-[11px] leading-relaxed text-text-2">
-          {evidence.arithmetic}
-        </p>
-        <p className="mt-1.5 text-[11px] text-text-3">Source: {evidence.source}</p>
-      </div>
-    </details>
+          <span
+            className={cx(
+              'eos-evidence block text-[11px] font-semibold',
+              state === 'verified' && 'text-verified',
+              state === 'estimated' && 'text-estimated',
+              state === 'issue' && 'text-issue',
+            )}
+            data-state={state}
+          >
+            {LABEL[state]}
+          </span>
+          <span className="mt-2 block space-y-1 text-[11px] leading-relaxed text-text-2">
+            {evidence.inputs.map((input) => (
+              <span key={input} className="block">
+                · {input}
+              </span>
+            ))}
+          </span>
+          <span className="mt-2 block border-t border-hairline pt-2 text-[11px] leading-relaxed text-text-2">
+            {evidence.arithmetic}
+          </span>
+          <span className="mt-1.5 block text-[11px] text-text-3">Source: {evidence.source}</span>
+        </span>
+      )}
+    </span>
   );
 }
 

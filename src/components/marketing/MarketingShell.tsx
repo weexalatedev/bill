@@ -5,6 +5,7 @@ import { Menu, X, Zap } from 'lucide-react';
 
 const NAV = [
   { href: '/', label: 'Home' },
+  { href: '/#tour', label: 'Product' },
   { href: '/features', label: 'Features' },
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/pricing', label: 'Pricing' },

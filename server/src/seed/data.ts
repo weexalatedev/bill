@@ -626,3 +626,58 @@ export const getSite = (id: string): Site | undefined => sites.find((s) => s.id 
 
 /** Total annual spend across the portfolio (GBP). */
 export const annualSpendTotal: number = sites.reduce((sum, s) => sum + s.annualSpend, 0);
+/**
+ * Demo supply contracts, dated relative to `now` so the renewal timeline is
+ * always meaningful: one out of contract, one inside its notice window, a few
+ * in the renewal window and the rest secure.
+ */
+export function demoContracts(now: Date = new Date()) {
+  const day = 86_400_000;
+  const at = (offsetDays: number) => new Date(now.getTime() + offsetDays * day).toISOString().slice(0, 10);
+  const rows: Array<{
+    siteId: string;
+    supplier: string;
+    tariffType: string;
+    startOffset: number;
+    endOffset: number;
+    unitRateP: number;
+    standingChargeP: number;
+    noticeDays: number;
+    annualKwh: number;
+    notes?: string;
+  }> = [
+    { siteId: 's1', supplier: 'British Gas Lite', tariffType: 'fixed', startOffset: -700, endOffset: 52, unitRateP: 24.6, standingChargeP: 74.5, noticeDays: 30, annualKwh: 494000 },
+    { siteId: 's2', supplier: 'EDF Energy', tariffType: 'fixed', startOffset: -400, endOffset: 330, unitRateP: 22.9, standingChargeP: 68.0, noticeDays: 60, annualKwh: 412000 },
+    { siteId: 's3', supplier: 'Octopus Energy for Business', tariffType: 'flexible', startOffset: -300, endOffset: 65, unitRateP: 21.4, standingChargeP: 55.2, noticeDays: 30, annualKwh: 176000 },
+    { siteId: 's4', supplier: 'SSE', tariffType: 'deemed', startOffset: -900, endOffset: -40, unitRateP: 31.8, standingChargeP: 96.0, noticeDays: 0, annualKwh: 342000, notes: 'Rolled onto deemed rates after the fixed term lapsed.' },
+    { siteId: 's5', supplier: 'E.ON Next', tariffType: 'fixed', startOffset: -200, endOffset: 520, unitRateP: 23.1, standingChargeP: 62.0, noticeDays: 30, annualKwh: 251000 },
+    { siteId: 's6', supplier: 'EDF Energy', tariffType: 'pass-through', startOffset: -500, endOffset: 140, unitRateP: 20.7, standingChargeP: 145.0, noticeDays: 90, annualKwh: 1240000 },
+    { siteId: 's7', supplier: 'ScottishPower', tariffType: 'fixed', startOffset: -150, endOffset: 580, unitRateP: 22.2, standingChargeP: 61.0, noticeDays: 30, annualKwh: 205000 },
+    { siteId: 's8', supplier: 'npower Business', tariffType: 'fixed', startOffset: -620, endOffset: 110, unitRateP: 25.4, standingChargeP: 70.0, noticeDays: 30, annualKwh: 188000 },
+  ];
+  return rows.map((r, i) => ({
+    id: `CT-${String(i + 1).padStart(3, '0')}`,
+    siteId: r.siteId,
+    supplier: r.supplier,
+    fuel: 'Electricity',
+    tariffType: r.tariffType,
+    startDate: at(r.startOffset),
+    endDate: at(r.endOffset),
+    unitRateP: r.unitRateP,
+    standingChargeP: r.standingChargeP,
+    noticeDays: r.noticeDays,
+    annualKwh: r.annualKwh,
+    reference: `MPAN ${1200000000000 + i * 7919}`,
+    notes: r.notes ?? '',
+  }));
+}
+
+/** Demo budgets: a portfolio budget slightly under run-rate and a few site budgets. */
+export function demoBudgets(year: string) {
+  return [
+    { scope: 'portfolio', year, annualGbp: 1_000_000, alertThresholdPct: 5 },
+    { scope: 's1', year, annualGbp: 92_000, alertThresholdPct: 5 },
+    { scope: 's4', year, annualGbp: 66_000, alertThresholdPct: 5 },
+    { scope: 's6', year, annualGbp: 175_000, alertThresholdPct: 5 },
+  ];
+}

@@ -66,6 +66,11 @@ or `font-mono` creeps back in.
 | **Copilot** | Layer 2 – AI Energy Brain | A **grounded** chat assistant. The server computes the workspace numbers and the live market snapshot; Gemini narrates them (`POST /api/copilot/chat`). Falls back to deterministic answers and labels the source honestly when no key is set. The Copilot *explains*; the optimisation engine *decides*. |
 | **Live Market** | Layer 1 – Energy Data OS | **Real-time UK market data, no keys.** The live half-hourly Agile Octopus price curve for the site's own distribution region (A–P, mapped from its Ofgem cap region), the cheapest and peak windows of the day, a live flexibility shift calculator priced off the real curve, and GB grid carbon intensity. Sources: `server/src/lib/live/`. |
 
+| **Alerts** | Layer 2 – AI Energy Brain | One ranked inbox derived live on the server (`GET /api/alerts`): flagged invoices, site anomalies, contracts out of contract or past notice, budget overruns, pending savings and data gaps — each with £ at stake. Acknowledge / reopen per alert or all at once; the header bell reads the same feed. |
+| **Budgets & forecast** | Module A | Annual budgets per site and for the portfolio (`/api/budgets`), a run-rate forecast (mean of the last three months × 12) shaped by your own seasonality, variance and on-track / at-risk / over status, editable inline. |
+| **Contracts & renewals** | Module B | Supply contracts per site (`/api/contracts`, full CRUD): renewal stage (out of contract → act now → renewal window → secure), notice deadline, term progress, annual cost and £/yr against the region's reference unit rate. |
+| **Carbon** | Impact | Scope 2 (location-based) and Scope 3 T&D tCO₂e per site on DESNZ 2024 factors (`/api/carbon`), kWh provenance per site (metered / bill / estimate), tonnes avoided by approved actions, live GB grid intensity, SECR-ready CSV. |
+| **Reports** | Impact | A printable monthly performance report (`/api/reports/summary`) and CSV exports of invoices, sites, actions, contracts, carbon and budgets (`/api/reports/export/:kind.csv`, formula-injection safe). |
 | **Plans & Billing** | §6 Pricing | Starter **£49** / Growth **£149** / Autonomous **£249** per site/month, an interactive **performance-fee calculator** (15% of verified savings), flexibility revenue share, annual value summary and the plan’s worked business case. |
 
 > **Going to market?** [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md) is the
@@ -249,6 +254,8 @@ Notes:
   data is recreated on each start and the first run downloads a MongoDB binary
   once (~1–2 min). With a local `mongod`, use `npm run dev:api:mongo` instead.
 - Stop everything with `Ctrl+C` in the `dev:all` window.
+- If the MongoDB binary download is blocked on your network, point the in-memory
+  server at any local `mongod` (7.x or 8.x): `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
 - Run one service on its own: `npm run dev:web`, `npm run dev:api`, or
   `npm run dev:backend`.
 
@@ -276,7 +283,7 @@ Server scripts:
 npm run dev        # tsx watch src/local.ts
 npm run dev:memory # in-memory MongoDB + seed + serve (no mongod required)
 npm run seed       # (re)create the demo account + dataset in MongoDB
-npm run smoke      # end-to-end API test against an in-memory MongoDB (24 checks)
+npm run smoke      # end-to-end API test against an in-memory MongoDB (39 checks)
 npm run verify:live  # live derivations + site flow (33 checks, offline)
 npm run verify:copilot # Copilot + Auditor grounding (22 checks, offline)
 npm run verify:gemini  # Gemini diagnostics: failure matrix + live check
@@ -284,6 +291,7 @@ npm run verify:safety   # autonomy safety policy + dispute letter (25 checks)
 npm run verify:billing  # Stripe checkout + webhook signature (18 checks)
 npm run verify:ingest   # CSV ingestion + consumption analysis (26 checks)
 npm run verify:intake   # bill upload → audit → advice (13 checks)
+npm run verify:insights # carbon, budgets, contracts, alerts, CSV (32 checks, offline)
 npm run build      # tsc --noEmit
 ```
 

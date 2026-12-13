@@ -1,29 +1,35 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
   Bell,
+  BellRing,
   Building2,
   CreditCard,
   Database,
+  FileBarChart,
   Info,
   LayoutDashboard,
+  Leaf,
   Loader2,
   Menu,
   MessageSquare,
+  PiggyBank,
   Receipt,
   RefreshCw,
   ScanSearch,
+  ScrollText,
   Settings as SettingsIcon,
   TrendingDown,
   Zap,
 } from 'lucide-react';
+import { api, type EnergyAlert } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { cx } from '../lib/cx';
 import { gbp } from '../lib/format';
-import { Badge } from './ui';
 import UserMenu from './UserMenu';
 import { useApp } from '../store';
 
@@ -31,7 +37,9 @@ interface NavItem {
   to: string;
   label: string;
   icon: typeof LayoutDashboard;
-  badge?: 'issues';
+  badge?: 'issues' | 'alerts';
+  /** A short tag for a module that is new in this release. */
+  isNew?: boolean;
 }
 
 /**
@@ -54,12 +62,18 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Overview',
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { to: '/alerts', label: 'Alerts', icon: BellRing, badge: 'alerts', isNew: true },
       { to: '/optimiser', label: 'Savings', icon: TrendingDown },
     ],
   },
   {
     label: 'Money',
-    items: [{ to: '/bills', label: 'Invoices', icon: Receipt, badge: 'issues' }],
+    items: [
+      { to: '/bills', label: 'Invoices', icon: Receipt, badge: 'issues' },
+      { to: '/analysis', label: 'Smart Analysis', icon: ScanSearch },
+      { to: '/budgets', label: 'Budgets', icon: PiggyBank, isNew: true },
+      { to: '/contracts', label: 'Contracts', icon: ScrollText, isNew: true },
+    ],
   },
   {
     label: 'Operations',
@@ -70,9 +84,19 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: 'Impact',
+    items: [
+      { to: '/carbon', label: 'Carbon', icon: Leaf, isNew: true },
+      { to: '/reports', label: 'Reports', icon: FileBarChart, isNew: true },
+    ],
+  },
+  {
+    label: 'Assistant',
+    items: [{ to: '/copilot', label: 'Copilot', icon: MessageSquare }],
+  },
+  {
     label: 'Account',
     items: [
-      { to: '/copilot', label: 'Copilot', icon: MessageSquare },
       { to: '/subscription', label: 'Subscription', icon: CreditCard },
       { to: '/settings', label: 'Settings', icon: SettingsIcon },
     ],
@@ -116,6 +140,30 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
     title: 'Subscription',
     subtitle: 'Plan, capacity, payments and changes — straight from your billing record.',
   },
+  '/alerts': {
+    title: 'Alerts',
+    subtitle: 'Everything that needs a decision — bills, sites, contracts, budgets and data, ranked.',
+  },
+  '/budgets': {
+    title: 'Budgets & forecast',
+    subtitle: 'Set annual budgets per site and see the run-rate forecast against them.',
+  },
+  '/contracts': {
+    title: 'Contracts & renewals',
+    subtitle: 'Track every supply contract, its notice deadline and its rate against the reference.',
+  },
+  '/carbon': {
+    title: 'Carbon',
+    subtitle: 'Scope 2 and Scope 3 emissions per site, on government factors — ready for SECR.',
+  },
+  '/reports': {
+    title: 'Reports',
+    subtitle: 'A board-ready performance report and CSV exports of every dataset.',
+  },
+  '/plans': {
+    title: 'Plans & billing',
+    subtitle: 'Your plan, the performance fee and what each tier unlocks.',
+  },
   '/settings': {
     title: 'Settings',
     subtitle: 'Devices, rate plan, hardware and pause switches — wired to the connector service.',
@@ -131,9 +179,28 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const meta = PAGE_META[pathname] ?? PAGE_META['/dashboard'];
   /** The Copilot owns the viewport height: a chat app should not page-scroll. */
   const isChat = pathname === '/copilot';
+  const { getToken } = useAuth();
+  const [alerts, setAlerts] = useState<EnergyAlert[]>([]);
+  const [openAlerts, setOpenAlerts] = useState(0);
 
-  /** Open issues drive the notifications panel — the only live alerts we have. */
-  const flaggedInvoices = invoices.filter((invoice) => invoice.status === 'Flagged');
+  /** Alerts are derived server-side; re-read them whenever the page changes. */
+  const loadAlerts = useCallback(async () => {
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await api.getAlerts(token);
+      setAlerts(res.alerts);
+      setOpenAlerts(res.open);
+    } catch {
+      /* the bell is best-effort; the Alerts page shows errors */
+    }
+  }, [getToken]);
+
+  useEffect(() => {
+    void loadAlerts();
+  }, [loadAlerts, pathname, invoices, sites]);
+
+  const openAlertList = alerts.filter((a) => !a.acknowledged);
 
   // First load: the workspace is still coming back from MongoDB.
   if (loading && sites.length === 0) {
@@ -173,6 +240,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const badgeCount: Record<string, number | undefined> = {
     issues: metrics.issuesOpen,
+    alerts: openAlerts,
   };
 
   const sidebar = (
@@ -187,10 +255,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-0.5 px-3">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="mb-1">
-            <p className="px-3 pb-1 pt-2 text-[11px] font-medium text-neutral-500">
+            <p className="px-3 pb-1 pt-2.5 text-[11px] font-medium text-neutral-500">
               {group.label}
             </p>
             {group.items.map((item) => {
@@ -199,14 +267,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               const isActive =
                 pathname === item.to ||
                 pathname.startsWith(`${item.to}/`) ||
-                (item.to === '/bills' && pathname.startsWith('/analysis'));
+                false;
               return (
                 <Link
                   key={item.to}
                   href={item.to}
                   onClick={() => setMobileOpen(false)}
                   className={cx(
-                    'group flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors',
+                    'group flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-1.5 text-sm transition-colors',
                     isActive
                       ? 'bg-white font-semibold text-ink-900'
                       : 'font-medium text-neutral-400 hover:bg-white/10 hover:text-white',
@@ -219,6 +287,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     )}
                   />
                   <span className="flex-1">{item.label}</span>
+                  {item.isNew && !(count !== undefined && count > 0) && (
+                    <span
+                      className={cx(
+                        'rounded px-1.5 py-px text-[10px] font-semibold',
+                        isActive ? 'bg-accent-tint text-accent-ink' : 'bg-accent/20 text-[#f0b48f]',
+                      )}
+                    >
+                      New
+                    </span>
+                  )}
                   {count !== undefined && count > 0 && (
                     <span
                       className={cx(
@@ -235,13 +313,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         ))}
       </nav>
+
     </div>
   );
 
   return (
     <div className={cx('flex bg-neutral-100', isChat ? 'h-[100dvh] overflow-hidden' : 'min-h-screen')}>
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="hidden print:!hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
         {sidebar}
       </aside>
 
@@ -257,7 +336,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       <div className={cx('flex min-w-0 flex-1 flex-col', isChat && 'min-h-0')}>
-        <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/85 backdrop-blur">
+        <header className="sticky top-0 z-30 print:hidden border-b border-neutral-200 bg-white/85 backdrop-blur">
           <div className="flex items-center gap-3 px-4 py-3.5 sm:px-6">
             <button
               type="button"
@@ -280,13 +359,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setNotifOpen((open) => !open)}
                 className="relative grid h-9 w-9 place-items-center rounded-md border border-neutral-200 text-neutral-600 transition-colors hover:bg-neutral-50"
-                aria-label="Notifications"
+                aria-label="Alerts"
                 aria-expanded={notifOpen}
               >
                 <Bell className="h-[18px] w-[18px]" />
-                {metrics.issuesOpen > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-ink-900 text-[10px] font-semibold text-white tabular-nums">
-                    {metrics.issuesOpen}
+                {openAlerts > 0 && (
+                  <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white tabular-nums">
+                    {openAlerts}
                   </span>
                 )}
               </button>
@@ -303,51 +382,50 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   />
                   <div className="absolute right-0 z-50 mt-2 w-80 animate-fade-in overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-xl shadow-ink-950/10">
                     <div className="border-b border-neutral-200 px-4 py-3">
-                      <p className="text-sm font-semibold text-neutral-800">Notifications</p>
+                      <p className="text-sm font-semibold text-neutral-800">Alerts</p>
                       <p className="mt-0.5 text-xs text-neutral-500">
-                        {flaggedInvoices.length === 0
+                        {openAlertList.length === 0
                           ? 'Nothing needs your attention.'
-                          : `${flaggedInvoices.length} invoice${
-                              flaggedInvoices.length > 1 ? 's' : ''
-                            } flagged by the auditor.`}
+                          : `${openAlertList.length} open across bills, sites, contracts and budgets.`}
                       </p>
                     </div>
 
-                    {flaggedInvoices.length === 0 ? (
-                      <p className="px-4 py-8 text-center text-xs text-neutral-400">
-                        No open issues.
-                      </p>
+                    {openAlertList.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-neutral-400">All clear.</p>
                     ) : (
-                      <ul className="max-h-72 overflow-y-auto">
-                        {flaggedInvoices.map((invoice) => {
-                          const siteName =
-                            sites.find((s) => s.id === invoice.siteId)?.name ?? invoice.siteId;
-                          return (
-                            <li key={invoice.id} className="border-b border-neutral-50 last:border-0">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNotifOpen(false);
-                                  router.push('/bills');
-                                }}
-                                className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50"
-                              >
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-semibold text-neutral-800">
-                                    {invoice.id} · {siteName}
-                                  </p>
-                                  <p className="mt-0.5 truncate text-xs text-neutral-500">
-                                    {invoice.issues.length} issue
-                                    {invoice.issues.length > 1 ? 's' : ''} · {invoice.supplier}
-                                  </p>
-                                </div>
-                                <Badge tone="solid" className="shrink-0">
-                                  {gbp(invoice.total)}
-                                </Badge>
-                              </button>
-                            </li>
-                          );
-                        })}
+                      <ul className="max-h-80 overflow-y-auto">
+                        {openAlertList.slice(0, 6).map((alert) => (
+                          <li key={alert.id} className="border-b border-neutral-100 last:border-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNotifOpen(false);
+                                router.push(alert.href);
+                              }}
+                              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50"
+                            >
+                              <span
+                                className={cx(
+                                  'mt-1.5 h-2 w-2 shrink-0 rounded-full',
+                                  alert.severity === 'high'
+                                    ? 'bg-issue'
+                                    : alert.severity === 'medium'
+                                      ? 'bg-estimated'
+                                      : 'bg-neutral-300',
+                                )}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-semibold text-neutral-800">{alert.title}</p>
+                                <p className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{alert.detail}</p>
+                              </div>
+                              {alert.impactGbp !== null && alert.impactGbp > 0 && (
+                                <span className="shrink-0 text-xs font-semibold tabular-nums text-neutral-800">
+                                  {gbp(alert.impactGbp)}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        ))}
                       </ul>
                     )}
 
@@ -356,11 +434,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                         type="button"
                         onClick={() => {
                           setNotifOpen(false);
-                          router.push('/bills');
+                          router.push('/alerts');
                         }}
                         className="text-xs font-semibold text-neutral-600 transition-colors hover:text-neutral-900"
                       >
-                        Open the Bill Auditor →
+                        View all alerts →
                       </button>
                     </div>
                   </div>
@@ -382,7 +460,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </main>
 
         {!isChat && (
-          <footer className="border-t border-neutral-200 px-4 py-4 text-center text-xs text-neutral-400 sm:px-6">
+          <footer className="border-t border-neutral-200 px-4 print:hidden py-4 text-center text-xs text-neutral-400 sm:px-6">
             EnerOS · the autonomous energy manager for UK SMEs
           </footer>
         )}

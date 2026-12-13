@@ -368,6 +368,145 @@ export interface WorkspaceData {
   uploads: UploadedDocument[];
 }
 
+// ── Insights: carbon, budgets, contracts, alerts, reports ─────────────────────
+
+export type KwhSource = 'metered' | 'bill' | 'estimate';
+
+export interface SiteCarbon {
+  siteId: string;
+  siteName: string;
+  city: string;
+  annualKwh: number;
+  source: KwhSource;
+  scope2Tonnes: number;
+  scope3TdTonnes: number;
+  totalTonnes: number;
+  kgPerGbp: number;
+  sharePct: number;
+}
+
+export interface CarbonSummary {
+  factors: {
+    source: string;
+    electricityGenerationKgPerKwh: number;
+    electricityTdLossesKgPerKwh: number;
+  };
+  totals: {
+    annualKwh: number;
+    scope2Tonnes: number;
+    scope3TdTonnes: number;
+    totalTonnes: number;
+    avoidedTonnes: number;
+    measuredSharePct: number;
+  };
+  sites: SiteCarbon[];
+  equivalents: { treesForAYear: number; carKm: number; homesForAYear: number };
+}
+
+export type BudgetStatus = 'on-track' | 'at-risk' | 'over' | 'no-budget';
+
+export interface BudgetLine {
+  scope: string;
+  label: string;
+  budgetGbp: number | null;
+  forecastGbp: number;
+  varianceGbp: number | null;
+  variancePct: number | null;
+  status: BudgetStatus;
+  alertThresholdPct: number;
+}
+
+export interface BudgetSummary {
+  year: string;
+  method: string;
+  portfolio: BudgetLine;
+  sites: BudgetLine[];
+  projection: Array<{ month: string; actual: number | null; forecast: number | null }>;
+}
+
+export type RenewalStage = 'out-of-contract' | 'act-now' | 'renewal-window' | 'secure';
+export type TariffType = 'fixed' | 'flexible' | 'pass-through' | 'deemed';
+
+export interface ContractDraft {
+  siteId: string;
+  supplier: string;
+  fuel: 'Electricity' | 'Gas';
+  tariffType: TariffType;
+  startDate: string;
+  endDate: string;
+  unitRateP?: number | null;
+  standingChargeP?: number | null;
+  noticeDays: number;
+  annualKwh?: number | null;
+  reference?: string;
+  notes?: string;
+}
+
+export interface Contract extends ContractDraft {
+  id: string;
+  siteName: string;
+  daysToEnd: number;
+  noticeDeadline: string;
+  daysToNotice: number;
+  stage: RenewalStage;
+  annualCostGbp: number | null;
+  vsReferenceGbp: number | null;
+  referenceUnitRateP: number | null;
+  progressPct: number;
+}
+
+export type AlertSeverity = 'high' | 'medium' | 'low';
+export type AlertKind = 'invoice' | 'site' | 'contract' | 'budget' | 'action' | 'data';
+
+export interface EnergyAlert {
+  id: string;
+  kind: AlertKind;
+  severity: AlertSeverity;
+  title: string;
+  detail: string;
+  href: string;
+  impactGbp: number | null;
+  acknowledged: boolean;
+}
+
+export interface AlertsResponse {
+  alerts: EnergyAlert[];
+  open: number;
+}
+
+export interface ReportSummary {
+  generatedAt: string;
+  company: string;
+  period: string;
+  headline: {
+    monthSpendGbp: number;
+    monthExpectedGbp: number;
+    monthSavedGbp: number;
+    annualSpendGbp: number;
+    twelveMonthSavedGbp: number;
+    recoverableGbp: number;
+    recoveredGbp: number;
+    committedMonthlySavingGbp: number;
+    pipelineMonthlySavingGbp: number;
+    totalTonnes: number;
+    avoidedTonnes: number;
+  };
+  sites: Array<{
+    id: string;
+    name: string;
+    city: string;
+    status: string;
+    monthActual: number;
+    monthExpected: number;
+    savedGbp: number;
+    flaggedInvoices: number;
+  }>;
+  topIssues: Array<{ invoiceId: string; site: string; type: string; detail: string; impactGbp: number }>;
+  actions: Array<{ id: string; title: string; site: string; status: string; monthlySaving: number }>;
+}
+
+export type ExportKind = 'invoices' | 'sites' | 'actions' | 'contracts' | 'carbon' | 'budgets';
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -742,4 +881,72 @@ export const api = {
       body: payload,
       token,
     }),
+
+  // ── Insights ─────────────────────────────────────────────────────────────────
+
+  getCarbon: (token: string) => request<{ carbon: CarbonSummary }>('/api/carbon', { token }),
+
+  getBudgets: (token: string) => request<{ budgets: BudgetSummary }>('/api/budgets', { token }),
+
+  setBudget: (token: string, scope: string, annualGbp: number, alertThresholdPct = 5) =>
+    request<{ budgets: BudgetSummary }>(`/api/budgets/${encodeURIComponent(scope)}`, {
+      method: 'PUT',
+      body: { annualGbp, alertThresholdPct },
+      token,
+    }),
+
+  clearBudget: (token: string, scope: string) =>
+    request<{ budgets: BudgetSummary }>(`/api/budgets/${encodeURIComponent(scope)}`, {
+      method: 'DELETE',
+      token,
+    }),
+
+  getContracts: (token: string) =>
+    request<{ contracts: Contract[]; uncoveredSites: Array<{ id: string; name: string; city: string }> }>(
+      '/api/contracts',
+      { token },
+    ),
+
+  createContract: (token: string, draft: ContractDraft) =>
+    request<{ contract: Contract }>('/api/contracts', { method: 'POST', body: draft, token }),
+
+  updateContract: (token: string, id: string, patch: Partial<ContractDraft>) =>
+    request<{ contract: Contract }>(`/api/contracts/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: patch,
+      token,
+    }),
+
+  deleteContract: (token: string, id: string) =>
+    request<null>(`/api/contracts/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+
+  getAlerts: (token: string) => request<AlertsResponse>('/api/alerts', { token }),
+
+  ackAlert: (token: string, id: string) =>
+    request<AlertsResponse>(`/api/alerts/${encodeURIComponent(id)}/ack`, { method: 'POST', token }),
+
+  unackAlert: (token: string, id: string) =>
+    request<AlertsResponse>(`/api/alerts/${encodeURIComponent(id)}/ack`, { method: 'DELETE', token }),
+
+  ackAllAlerts: (token: string) =>
+    request<AlertsResponse>('/api/alerts/ack-all', { method: 'POST', token }),
+
+  getReport: (token: string) => request<{ report: ReportSummary }>('/api/reports/summary', { token }),
+
+  /** Download a CSV export as a file in the browser. */
+  downloadExport: async (token: string, kind: ExportKind): Promise<void> => {
+    const res = await fetch(`${API_URL}/api/reports/export/${kind}.csv`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new ApiError(res.status, `Export failed (${res.status})`);
+    const blob = await res.blob();
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = `eneros-${kind}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(href);
+  },
 };

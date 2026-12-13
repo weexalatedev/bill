@@ -148,6 +148,8 @@ const accountSchema = new Schema(
     /** Ofgem price-cap region id resolved from the postcode. */
     region: String,
     onboarded: { type: Boolean, default: false },
+    /** Demo only: contracts + budgets sample data has been written once. */
+    insightsSeeded: { type: Boolean, default: false },
     /**
      * Subscription state machine. `none` has never subscribed; `pending` chose a
      * plan but has not paid; `payment_pending` has a checkout in flight;
@@ -260,6 +262,62 @@ const uploadSchema = new Schema(
 );
 uploadSchema.index({ ownerId: 1, id: 1 }, { unique: true });
 export const UploadModel = model('Upload', uploadSchema);
+
+// ── Budgets (one per site, or `portfolio`, per financial year) ────────────────
+const budgetSchema = new Schema(
+  {
+    ...baseFields,
+    /** A site id, or `portfolio` for the whole-business budget. */
+    scope: { type: String, required: true },
+    /** Financial year label, e.g. `2026`. */
+    year: { type: String, required: true },
+    annualGbp: { type: Number, required: true },
+    /** Alert when the forecast exceeds the budget by more than this %. */
+    alertThresholdPct: { type: Number, default: 5 },
+    updatedAt: { type: String, default: () => new Date().toISOString() },
+  },
+  schemaOptions,
+);
+budgetSchema.index({ ownerId: 1, scope: 1, year: 1 }, { unique: true });
+export const BudgetModel = model('Budget', budgetSchema);
+
+// ── Supply contracts (renewals are where SMEs lose the most money) ────────────
+const contractSchema = new Schema(
+  {
+    ...baseFields,
+    id: { type: String, required: true },
+    siteId: { type: String, required: true },
+    supplier: { type: String, required: true },
+    fuel: { type: String, default: 'Electricity' },
+    /** `fixed`, `flexible`, `deemed` (out of contract) or `pass-through`. */
+    tariffType: { type: String, default: 'fixed' },
+    startDate: { type: String, required: true },
+    endDate: { type: String, required: true },
+    unitRateP: Number,
+    standingChargeP: Number,
+    /** Days of notice the supplier needs before the end date. */
+    noticeDays: { type: Number, default: 30 },
+    annualKwh: Number,
+    reference: String,
+    notes: String,
+    createdAt: { type: String, default: () => new Date().toISOString() },
+  },
+  schemaOptions,
+);
+contractSchema.index({ ownerId: 1, id: 1 }, { unique: true });
+export const ContractModel = model('Contract', contractSchema);
+
+// ── Alert acknowledgements (alerts are derived; only the ack is stored) ───────
+const alertAckSchema = new Schema(
+  {
+    ...baseFields,
+    alertId: { type: String, required: true },
+    ackedAt: { type: String, default: () => new Date().toISOString() },
+  },
+  schemaOptions,
+);
+alertAckSchema.index({ ownerId: 1, alertId: 1 }, { unique: true });
+export const AlertAckModel = model('AlertAck', alertAckSchema);
 
 export type SiteDoc = InferSchemaType<typeof siteSchema> & Site;
 export type InvoiceDoc = InferSchemaType<typeof invoiceSchema> & Invoice;
