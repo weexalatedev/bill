@@ -29,6 +29,9 @@ dist-ssr
 
 # Next.js build cache (turbopack SST files are binary and >100MB)
 .next
+.open-next
+.wrangler
+.dev.vars
 *.sst
 *.meta
 /backend/eneros.db
