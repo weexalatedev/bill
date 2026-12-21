@@ -208,7 +208,7 @@ Then, in a second PowerShell window, check the connector wiring:
     npm run verify:connector
 
 Notes:
-  • the first API start downloads an in-memory MongoDB binary once (a minute or two)
+  • local API data lives in memory and is recreated on each start
   • .env is gitignored — never commit it; edit .env.example for defaults
   • web http://localhost:3000   API http://localhost:4000   Python http://127.0.0.1:8000
 `);

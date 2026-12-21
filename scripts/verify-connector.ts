@@ -6,7 +6,7 @@
  *
  * If you prefer separate terminals:
  *   npm run dev:backend      # uvicorn on 127.0.0.1:8000 (uses the root .env)
- *   npm run dev:api          # Node API on :4000 (in-memory MongoDB)
+ *   npm run dev:api          # Node API on :4000 (in-memory store)
  *
  * Then, in a second terminal:
  *   npm run verify:connector            # Settings-only checks (no provider calls)

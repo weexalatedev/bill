@@ -6,12 +6,17 @@ import { dirname, resolve } from 'node:path';
 // Next.js app and the Python connector (see the root `.env.example`), so
 // APP_API_TOKEN can never drift between the API and the connector.
 // `server/.env` is still honoured as a fallback for API-only runs, and a real
-// environment variable (Vercel, Docker, CI) always wins because dotenv never
+// environment variable (Cloudflare, Docker, CI) always wins because dotenv never
 // overwrites an already-set variable.
-const here = dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: resolve(here, '../../.env') });
-loadEnv({ path: resolve(here, '../.env') });
-loadEnv();
+try {
+  const here = dirname(fileURLToPath(import.meta.url));
+  loadEnv({ path: resolve(here, '../../.env') });
+  loadEnv({ path: resolve(here, '../.env') });
+  loadEnv();
+} catch {
+  // Cloudflare Workers has no filesystem. Bindings are copied into process.env
+  // by the Worker entry before the API modules load.
+}
 
 const str = (value: string | undefined, fallback: string): string =>
   value && value.trim().length > 0 ? value.trim() : fallback;
@@ -29,8 +34,6 @@ const list = (value: string | undefined): string[] =>
 
 export const env = {
   get port(): number { return Number(str(process.env.PORT, '4000')); },
-  get mongoUri(): string { return str(process.env.MONGODB_URI, 'mongodb://127.0.0.1:27017/eneros'); },
-  get mongoDb(): string | undefined { return process.env.MONGODB_DB?.trim() || undefined; },
   /**
    * Clerk publishable key. Two names are accepted because the canonical Clerk
    * variable in Next.js docs is `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` while the

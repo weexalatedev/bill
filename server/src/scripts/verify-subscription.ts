@@ -1,6 +1,6 @@
 /**
- * verify-subscription — the whole SaaS journey, end to end, against an in-memory
- * MongoDB:
+ * verify-subscription — the whole SaaS journey, end to end, against the in-memory
+ * document store:
  *
  *   register → locked out → choose plan → pay (test mode) → verify → dashboard
  *   → add sites up to the plan cap → block → concurrency → tenant isolation
@@ -13,9 +13,6 @@ import { createHmac } from 'node:crypto';
 
 process.env.STRIPE_SECRET_KEY = '';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_secret';
-process.env.MONGODB_URI = '';
-
-const { MongoMemoryServer } = await import('mongodb-memory-server');
 
 let passed = 0;
 let failed = 0;
@@ -29,9 +26,6 @@ function check(label: string, condition: boolean, detail = ''): void {
     console.log(`  FAIL ${label}${detail ? ` — ${detail}` : ''}`);
   }
 }
-
-const mongod = await MongoMemoryServer.create();
-process.env.MONGODB_URI = mongod.getUri('eneros-verify');
 
 const { connectDb, disconnectDb } = await import('../db.js');
 const { default: app } = await import('../app.js');
@@ -504,6 +498,5 @@ console.log('\n12. Payment history');
 // ── Summary ─────────────────────────────────────────────────────────────────
 await disconnectDb();
 server.close();
-await mongod.stop();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

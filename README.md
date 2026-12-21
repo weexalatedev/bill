@@ -7,22 +7,22 @@ product is for and the order in which it gets built — with a
 focus on the **energy billing** workflow: monitoring spend, auditing invoices, optimising energy
 use and billing the customer.
 
-A monorepo with three parts that share **one source of truth** (MongoDB) and **one set of
+A monorepo with three parts that share **one source of truth** (Cloudflare D1) and **one set of
 credentials**:
 
 | Folder | App | Stack |
 | --- | --- | --- |
 | `/` (root) | Web console | Next.js 16 (App Router) + React 19 + Tailwind |
 | `mobile/` | iOS / Android app | React Native (Expo) |
-| `server/` | Shared API | Node + Express + MongoDB (Mongoose) |
+| `server/` | Shared API | Node + Express + Cloudflare D1 |
 
 Sign in with the **demo account** on web *and* mobile and you land on the exact same seeded
-workspace — persisted in MongoDB, keyed by the authenticated user.
+workspace — persisted in Cloudflare D1, keyed by the authenticated user.
 
 > The seeded dataset is deliberately *internally consistent* so the numbers reconcile: site
 > spend sums to **£81,420**, expected spend to **£91,600**, therefore the dashboard reports
-> **£10,180 saved** — exactly the plan’s example. It lives in MongoDB (not the bundle) and is
-> written by `server/src/seed/seed.ts`.
+> **£10,180 saved** — exactly the plan’s example. It lives in Cloudflare D1 (not the bundle) and is
+> written by `server/src/services/workspace.ts` on first use.
 
 ## Design language
 
@@ -206,7 +206,7 @@ Recharts, lucide-react, `@clerk/clerk-react`.
 **Mobile** — React Native (Expo 57), React Navigation (bottom tabs), `react-native-svg` charts,
 lucide-react-native, `@clerk/clerk-expo`.
 
-**Server** — Node + Express 4, MongoDB via Mongoose 8, Zod validation, `multer` multipart
+**Server** — Node + Express 4 on Cloudflare Workers, Cloudflare D1 storage, Zod validation, `multer` multipart
 uploads, `@clerk/express` for session verification, `@aws-sdk/client-s3` for Cloudflare R2.
 
 ## Run locally on Windows (PowerShell)
@@ -217,7 +217,7 @@ so the site stops showing `ECONNREFUSED` on port 4000 and
 `npm run verify:connector` can reach port 8000.
 
 Prerequisites: **Node.js 20.9+** (comes with npm) and **Python 3.10+**
-(`python --version`). No MongoDB install is needed for local development.
+(`python --version`). No database install is needed for local development.
 
 Open PowerShell in the repository root (the folder containing `package.json`) and run,
 in this order:
@@ -250,12 +250,9 @@ Notes:
 - `npm run setup` is idempotent; re-running it keeps your `.env` and virtualenv.
 - All three services read the **one** `.env` at the repo root, so `APP_API_TOKEN`
   never drifts. It is gitignored — edit `.env.example` for shareable defaults.
-- `npm run dev:all` runs the API with an in-memory MongoDB (`npm run dev:api`), so
-  data is recreated on each start and the first run downloads a MongoDB binary
-  once (~1–2 min). With a local `mongod`, use `npm run dev:api:mongo` instead.
+- `npm run dev:all` runs the API with the in-memory fallback store (`npm run dev:api`), so
+  data is recreated on each start. Production uses Cloudflare D1.
 - Stop everything with `Ctrl+C` in the `dev:all` window.
-- If the MongoDB binary download is blocked on your network, point the in-memory
-  server at any local `mongod` (7.x or 8.x): `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
 - Run one service on its own: `npm run dev:web`, `npm run dev:api`, or
   `npm run dev:backend`.
 
@@ -266,7 +263,6 @@ Notes:
 cd server
 npm install
 cp .env.example .env         # optional — sensible defaults work out of the box
-npm run seed                 # create the demo account + workspace in MongoDB
 npm run dev                  # http://localhost:4000
 ```
 
@@ -274,16 +270,15 @@ No local `mongod`? Use the zero-config in-memory variant (data is ephemeral):
 
 ```bash
 cd server
-npm run dev:memory           # boots an in-memory MongoDB, seeds, then serves the API
+npm run dev:memory           # serves the API with the in-memory fallback store
 ```
 
 Server scripts:
 
 ```bash
 npm run dev        # tsx watch src/local.ts
-npm run dev:memory # in-memory MongoDB + seed + serve (no mongod required)
-npm run seed       # (re)create the demo account + dataset in MongoDB
-npm run smoke      # end-to-end API test against an in-memory MongoDB (39 checks)
+npm run dev:memory # API with the in-memory fallback store
+npm run smoke      # end-to-end API test against the in-memory store (39 checks)
 npm run verify:live  # live derivations + site flow (33 checks, offline)
 npm run verify:copilot # Copilot + Auditor grounding (22 checks, offline)
 npm run verify:gemini  # Gemini diagnostics: failure matrix + live check
@@ -312,34 +307,24 @@ npm run build       # production build
 npm run typecheck   # type-check only
 ```
 
-### Deploying the web app and API to Vercel
+### Deploying the web app and API to Cloudflare
 
-The root [`vercel.json`](./vercel.json) configures two services in one Vercel
-project. All `/api/*` requests route to the Express service; everything else
-routes to the Vite service. Because the app is a client-routed SPA, the `app`
-service declares its own `rewrites` rule sending any path that is not a real
-static file to `/index.html`. That fallback is what makes direct visits and
-refreshes on nested client routes work — notably Clerk's `/sign-in/*` and
-`/sign-up/*` routes and their own sub-routes such as
-`/sign-up/verify-email/:code`. Do **not** try to fix a 404 on those paths by
-adding top-level rewrites with `destination: { "service": "app", "path": "/" }`:
-per Vercel's Services routing docs, a destination `path` only selects which
-route runs inside the service and does not change the path the service's own
-filesystem lookup sees, so the static handler still 404s. The fallback has to
-live inside the `app` service to work.
+The app deploys as one Cloudflare Worker (`eneros`) through Workers Builds.
 
-The API already mounts its routes at `/api`, so the browser uses same-origin
-`/api/...` requests; leave `VITE_API_URL` unset for this deployment. Locally,
-Vite proxies `/api` to `http://localhost:4000`.
+- The Next.js site is built with `opennextjs-cloudflare build`.
+- `wrangler.jsonc` points the Worker entry at `server/src/worker.ts`. That entry
+  sends `/api/*` requests to the Express API (using the Workers Node HTTP bridge)
+  and all other requests to the OpenNext handler.
+- API data lives in the Cloudflare D1 database `eneros-db` (binding `DB`). The
+  model layer in `server/src/models/store.ts` stores each collection as JSON
+  documents in the `documents` table. No MongoDB service is used.
+- The browser calls same-origin `/api/...` paths, so there is no separate API
+  URL or CORS setup. Locally, `next dev` proxies `/api` to `http://localhost:4000`.
 
-Configure the API service's required secrets and connection settings in Vercel
-environment variables (including `MONGODB_URI` and, when used,
-`CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` and the `R2_*` variables). The
-Express app is exported as a Vercel function and connects to MongoDB when API
-requests arrive; `/api/health` can be used to verify the function is responding.
-If `MONGODB_URI` is missing in Vercel, API requests return a JSON configuration
-error. The mobile app is not a Vercel service; set `EXPO_PUBLIC_API_URL` to the
-deployed origin when building it so it can reach the public `/api` routes.
+Configure the optional API values (`CLERK_*`, `R2_*`, `GEMINI_API_KEY`,
+`STRIPE_*`, `DEMO_*`, `DEV_AUTH_SECRET`) as Worker secrets/vars in the
+Cloudflare dashboard. The mobile app sets `EXPO_PUBLIC_API_URL` to the deployed
+origin when building.
 
 ### 3. Mobile app
 
@@ -355,7 +340,7 @@ npm run typecheck  # tsc --noEmit
 
 ## Demo login (identical on web **and** mobile)
 
-`npm run seed` prints the credentials; the defaults are:
+The defaults are:
 
 | Field | Value |
 | --- | --- |
@@ -365,13 +350,13 @@ npm run typecheck  # tsc --noEmit
 Both clients call `GET /api/config` on boot, discover the auth mode, and attach the same bearer
 token (Clerk session JWT, or a dev-auth token when Clerk is unconfigured) to every API call. The
 server derives a stable owner id (`clerk:<userId>` or `user:<email>`) from that identity, so the
-web console and the phone app read and write the **same** MongoDB documents.
+web console and the phone app read and write the **same** Cloudflare D1 documents.
 
 ## Configuration
 
 Everything is env-driven with safe local defaults.
 
-**`server/.env`** (see `server/.env.example`): `MONGODB_URI`, `CLERK_PUBLISHABLE_KEY` /
+**`server/.env`** (see `server/.env.example`): `CLERK_PUBLISHABLE_KEY` /
 `CLERK_SECRET_KEY`, `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET`
 
 **Optional billing** — `STRIPE_SECRET_KEY` (checkout), `STRIPE_WEBHOOK_SECRET`
@@ -390,8 +375,9 @@ Clerk keys are **not** duplicated there — clients read them from the API’s `
 ```
 server/                    # shared API (single source of truth)
 ├─ src/
-│  ├─ index.ts             # Express app export for Vercel
-│  ├─ local.ts             # local boot: connect MongoDB, start Express
+│  ├─ index.ts             # Express app export
+│  ├─ worker.ts            # Cloudflare Worker entry (API + Next.js)
+│  ├─ local.ts             # local boot: start Express
 │  ├─ app.ts               # express app: CORS, JSON, Clerk middleware, routes
 │  ├─ env.ts               # typed env + clerkEnabled / r2Enabled flags
 │  ├─ db.ts                # Mongoose connection helpers
@@ -490,7 +476,7 @@ Mobile-specific adaptations:
 
 ## Notes & assumptions
 
-- **Data lives in MongoDB.** The server seeds a demo workspace per owner; both clients hydrate
+- **Data lives in Cloudflare D1.** The server seeds a demo workspace per owner; both clients hydrate
   their store from `GET /api/workspace` and persist mutations through the API, so web and mobile
   always agree. `getWorkspace()` auto-provisions any new user if `AUTO_PROVISION=true`.
 - **Auth & storage are optional.** With Clerk keys set, `requireUser` trusts the Clerk session
@@ -506,7 +492,7 @@ Mobile-specific adaptations:
 - Pricing, the 15% performance fee and the 20–30% flexibility share follow the plan and are
   presented as *testable assumptions*, not fixed commitments — as the plan itself notes.
 - Run `cd server && npm run smoke` to exercise auth, workspace, audit, action progression,
-  control mode and recovery end-to-end (24 checks) against an in-memory MongoDB.
+  control mode and recovery end-to-end (39 checks) against the in-memory fallback store.
 - Run `cd server && npm run verify:subscription` for the commercial journey (73 checks):
   register → locked out → choose plan → pay → verify → dashboard, the site cap including
   **parallel** adds, failed/cancelled/expired payments, upgrade/downgrade, tenant isolation,

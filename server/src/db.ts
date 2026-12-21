@@ -1,32 +1,20 @@
-import mongoose from 'mongoose';
-import { env } from './env.js';
+/**
+ * Database bootstrap.
+ *
+ * Data lives in Cloudflare D1 (bound as `DB` in the Worker). The model layer in
+ * `models/store.ts` talks to that binding directly. Local scripts and tests run
+ * against the same API on an in-memory store instead, so no connection is made
+ * here.
+ */
+import { setD1Database } from './models/index.js';
 
-let connection: Promise<void> | undefined;
-
-/** Connect to MongoDB once, reusing the in-flight connection across requests. */
 export async function connectDb(): Promise<void> {
-  if (mongoose.connection.readyState === 1) return;
-
-  if (process.env.VERCEL === '1' && !process.env.MONGODB_URI?.trim()) {
-    throw new Error('MONGODB_URI must be configured in the Vercel project environment.');
-  }
-
-  mongoose.set('strictQuery', true);
-  connection ??= mongoose
-    .connect(env.mongoUri, {
-      dbName: env.mongoDb,
-      serverSelectionTimeoutMS: 8000,
-    })
-    .then(() => undefined)
-    .catch((error: unknown) => {
-      connection = undefined;
-      throw error;
-    });
-  await connection;
+  // The Worker entry binds D1 before the first request; nothing to connect.
 }
 
 export async function disconnectDb(): Promise<void> {
-  await mongoose.disconnect();
+  // Drop the in-memory fallback when a local script finishes.
+  setD1Database(null);
 }
 
-export const isDbConnected = (): boolean => mongoose.connection.readyState === 1;
+export const isDbConnected = (): boolean => true;

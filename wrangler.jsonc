@@ -1,13 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "eneros",
-  "main": ".open-next/worker.js",
+  "main": "server/src/worker.ts",
   "compatibility_date": "2026-12-08",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env",
+    "enable_nodejs_http_server_modules",
+    "global_fetch_strictly_public"
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "eneros-db",
+      "database_id": "5e9abe1f-de2b-4476-b7b0-ef635de46ec3"
+    }
+  ],
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",

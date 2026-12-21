@@ -202,7 +202,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const openAlertList = alerts.filter((a) => !a.acknowledged);
 
-  // First load: the workspace is still coming back from MongoDB.
+  // First load: the workspace is still coming back from the API.
   if (loading && sites.length === 0) {
     return (
       <div className="grid min-h-screen place-items-center bg-neutral-100">

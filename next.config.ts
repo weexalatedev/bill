@@ -17,9 +17,8 @@ const nextConfig: NextConfig = {
     }
     return [];
   },
-  // When running on Vercel, the app base path. Set via NEXT_PUBLIC_API_URL env var.
-  // In dev this defaults to '/'; in production set https://your-app.vercel.app
-  // (or leave empty for relative paths).
+  // Requests use the same origin by default. Set NEXT_PUBLIC_API_URL to point
+  // the browser at a separate API host if ever needed.
 };
 
 export default nextConfig;

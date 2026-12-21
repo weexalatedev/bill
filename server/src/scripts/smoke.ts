@@ -3,13 +3,12 @@
  *
  *   cd server && npm run smoke
  *
- * Boots an in-memory MongoDB, seeds the demo workspace, starts the API on an
+ * Uses the in-memory document store, seeds the demo workspace, starts the API on an
  * ephemeral port and exercises auth, workspace, invoice audit, action
  * progression, control mode and recovery — proving web + mobile share one source
  * of truth. Cloudflare R2 is skipped unless R2_* env vars are configured.
  */
 import type { AddressInfo } from 'node:net';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 function check(name: string, ok: boolean, detail?: string): void {
@@ -24,7 +23,6 @@ async function main(): Promise<void> {
   // repeatable (it verifies the dev-auth + rules-only + in-memory feature stack
   // end to end), clear the cloud credentials and supply dev-only values BEFORE any
   // server module imports env:
-  const mongod = await MongoMemoryServer.create();
   process.env.CLERK_PUBLISHABLE_KEY = '';
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = '';
   process.env.CLERK_SECRET_KEY = '';
@@ -38,7 +36,6 @@ async function main(): Promise<void> {
   // `auth.ts` needs to sign tokens).
   process.env.DEMO_EMAIL = 'demo@eneros.app';
   process.env.DEMO_PASSWORD = 'EnerOS-demo-2026';
-  process.env.MONGODB_URI = mongod.getUri('eneros');
 
   const { connectDb, disconnectDb } = await import('../db.js');
   const { env } = await import('../env.js');
@@ -70,7 +67,7 @@ async function main(): Promise<void> {
   // 1. Health + config
   const health = await api('/api/health');
   check('health endpoint', health.status === 200 && health.body.ok === true);
-  check('mongo connected', health.body.db === true);
+  check('database connected', health.body.db === true);
   check('auth mode is dev', health.body.auth === 'dev', `storage=${health.body.storage}`);
 
   const config = await api('/api/config');
@@ -208,8 +205,7 @@ async function main(): Promise<void> {
 
   servers.close();
   await disconnectDb();
-  await mongod.stop();
-
+  
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
   if (failed.length > 0) {
