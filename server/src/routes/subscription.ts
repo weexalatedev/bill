@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireUser, type AuthedRequest } from '../auth.js';
-import { env, stripeEnabled } from '../env.js';
+import { env, stripeEnabled, testPaymentsEnabled } from '../env.js';
 import { BILLING_PERIODS, isPlanId } from '../services/plans.js';
 import {
   cancelPayment,
@@ -91,6 +91,13 @@ subscriptionRouter.post(
         res.status(403).json({ error: 'Payments are settled by the payment provider.' });
         return;
       }
+      if (!testPaymentsEnabled) {
+        res.status(403).json({
+          error: 'Payments are not configured yet. Please try again later.',
+          code: 'payments_disabled',
+        });
+        return;
+      }
       const subscription = await confirmPayment(req.ownerId!, req.params.id);
       res.json({ subscription });
     } catch (error) {
@@ -105,6 +112,13 @@ subscriptionRouter.post('/payments/:id/fail', requireUser, async (req: AuthedReq
   try {
     if (stripeEnabled) {
       res.status(403).json({ error: 'Payments are settled by the payment provider.' });
+      return;
+    }
+    if (!testPaymentsEnabled) {
+      res.status(403).json({
+        error: 'Payments are not configured yet. Please try again later.',
+        code: 'payments_disabled',
+      });
       return;
     }
     const reason =
@@ -126,6 +140,13 @@ subscriptionRouter.post(
     try {
       if (stripeEnabled) {
         res.status(403).json({ error: 'Payments are settled by the payment provider.' });
+        return;
+      }
+      if (!testPaymentsEnabled) {
+        res.status(403).json({
+          error: 'Payments are not configured yet. Please try again later.',
+          code: 'payments_disabled',
+        });
         return;
       }
       res.json({ subscription: await cancelPayment(req.ownerId!, req.params.id) });

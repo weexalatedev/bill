@@ -3,6 +3,11 @@
   "name": "eneros",
   "main": "server/src/worker.ts",
   "compatibility_date": "2026-12-08",
+  // Marks the deployed site as live: dev sign-up and test-mode payments stay off
+  // unless ALLOW_DEV_SIGNUP / ALLOW_TEST_PAYMENTS are set in the dashboard.
+  "vars": {
+    "ENEROS_HOSTED": "1"
+  },
   "compatibility_flags": [
     "nodejs_compat",
     "nodejs_compat_populate_process_env",

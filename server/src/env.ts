@@ -149,6 +149,20 @@ export const clerkEnabled = Boolean(env.clerkPublishableKey && env.clerkSecretKe
 
 export const geminiEnabled = Boolean(env.analysis.geminiApiKey);
 export const stripeEnabled = Boolean(env.stripe.secretKey);
+
+/**
+ * Live-site safety switches.
+ *
+ * The deployed Worker sets ENEROS_HOSTED=1 (wrangler.jsonc vars), so on the live
+ * site the dev-auth sign-up and the test-mode payment confirmation are OFF unless
+ * an operator explicitly turns them on. Local development keeps both on, so the
+ * full journey still works without any keys.
+ */
+const hosted = bool(process.env.ENEROS_HOSTED, false);
+/** Clerk owns sign-up once configured. Without Clerk, dev sign-up needs ALLOW_DEV_SIGNUP. */
+export const devSignupEnabled = !clerkEnabled && bool(process.env.ALLOW_DEV_SIGNUP, !hosted);
+/** Test-mode activation needs Stripe to be absent AND test payments to be allowed. */
+export const testPaymentsEnabled = !stripeEnabled && bool(process.env.ALLOW_TEST_PAYMENTS, !hosted);
 /** Optional pin; empty = auto-select the cheapest model the API offers. */
 export const geminiModel: string = str(process.env.GEMINI_MODEL, '');
 /** Bill extraction is Gemini-powered; kept as the health-check / config flag. */

@@ -21,8 +21,10 @@ export default function PaymentStep() {
   const router = useRouter();
   const params = useSearchParams();
   const paymentId = params.get('payment');
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, getToken, config } = useAuth();
   const { subscription, loading, refresh } = useSubscription();
+  /** No Stripe and test payments switched off: no plan can activate from here. */
+  const paymentsDisabled = config.stripeEnabled === false && config.testPaymentsEnabled === false;
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,10 +62,10 @@ export default function PaymentStep() {
 
   // Landing here without a payment id means the attempt was never created.
   useEffect(() => {
-    if (loading || paymentId || started.current) return;
+    if (loading || paymentId || started.current || paymentsDisabled) return;
     started.current = true;
     void openPayment();
-  }, [loading, paymentId, openPayment]);
+  }, [loading, paymentId, openPayment, paymentsDisabled]);
 
   const pay = async () => {
     if (!paymentId) return;
@@ -157,7 +159,7 @@ export default function PaymentStep() {
           </dl>
         </Card>
 
-        {subscription?.devMode && (
+        {subscription?.devMode && !paymentsDisabled && (
           <Card className="bg-neutral-50">
             <p className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
               <CreditCard className="h-4 w-4" /> Test mode
@@ -166,6 +168,18 @@ export default function PaymentStep() {
               Stripe is not configured, so no card is charged. The confirmation still goes through
               the server: your subscription activates only when the API records the payment as
               succeeded.
+            </p>
+          </Card>
+        )}
+
+        {paymentsDisabled && (
+          <Card className="bg-neutral-50">
+            <p className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+              <CreditCard className="h-4 w-4" /> Payments are not available yet
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+              Online payment is not set up yet. No card is charged and no plan is activated.
+              Please try again later.
             </p>
           </Card>
         )}
@@ -179,7 +193,7 @@ export default function PaymentStep() {
         <button
           type="button"
           onClick={pay}
-          disabled={busy || !paymentId}
+          disabled={busy || !paymentId || paymentsDisabled}
           className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-3 text-sm font-semibold text-white hover:bg-[#9c4419] disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}

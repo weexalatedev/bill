@@ -8,7 +8,7 @@ import {
   signDevToken,
   type AuthedRequest,
 } from '../auth.js';
-import { clerkEnabled, env } from '../env.js';
+import { clerkEnabled, devSignupEnabled, env } from '../env.js';
 import { DevUserModel } from '../models/index.js';
 
 export const authRouter = Router();
@@ -41,6 +41,13 @@ authRouter.post('/register', async (req, res, next) => {
   try {
     if (clerkEnabled) {
       res.status(400).json({ error: 'Clerk is configured — sign up through Clerk instead.' });
+      return;
+    }
+    if (!devSignupEnabled) {
+      res.status(403).json({
+        error: 'Sign-up is not available yet. Please try again later.',
+        code: 'signup_disabled',
+      });
       return;
     }
     const parsed = z

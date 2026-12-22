@@ -31,6 +31,12 @@ export interface ApiConfig {
   r2Enabled: boolean;
   /** True when LLM bill extraction is configured on the API. */
   llmEnabled: boolean;
+  /** True when a visitor can create an account. */
+  registrationEnabled?: boolean;
+  /** True when Stripe checkout is configured on the API. */
+  stripeEnabled?: boolean;
+  /** True when a plan may activate through a test-mode payment (no Stripe). */
+  testPaymentsEnabled?: boolean;
   demo: { email: string; password?: string };
 }
 

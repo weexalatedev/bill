@@ -20,7 +20,7 @@
 import { AccountModel, PaymentModel, SiteModel, WebhookEventModel } from '../models/index.js';
 import { ownerIdFromEmail } from '../auth.js';
 import { env } from '../env.js';
-import { stripeEnabled } from '../env.js';
+import { stripeEnabled, testPaymentsEnabled } from '../env.js';
 import {
   SITE_LIMIT_PROVENANCE,
   monthlyRunRate,
@@ -377,6 +377,9 @@ export async function startCheckout(
   ownerId: string,
   options: { planId?: string; billingPeriod?: BillingPeriod; email?: string; baseUrl: string },
 ): Promise<CheckoutResult> {
+  if (!stripeEnabled && !testPaymentsEnabled) {
+    throw paymentError('Payments are not configured yet. Please try again later.');
+  }
   const sub = await resolveSubscription(ownerId);
   const { plan, period } = targetPlan(sub, options.planId, options.billingPeriod);
   const order = priceOrder(plan.id, period, sub.sitesUsed);
@@ -499,6 +502,11 @@ export async function confirmPayment(
     | Record<string, unknown>
     | null;
   if (!payment) throw paymentError('We could not find that payment.');
+
+  // Test-mode payments can never settle when the live site requires a real provider.
+  if (payment.provider !== 'stripe' && !testPaymentsEnabled) {
+    throw paymentError('Payments are not configured yet. Please try again later.');
+  }
 
   if (payment.status === 'succeeded') return resolveSubscription(ownerId);
   if (payment.status === 'failed' || payment.status === 'cancelled') {

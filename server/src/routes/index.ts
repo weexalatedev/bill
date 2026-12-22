@@ -1,5 +1,14 @@
 import { Router } from 'express';
-import { clerkEnabled, r2Enabled, env, llmEnabled, geminiEnabled, stripeEnabled } from '../env.js';
+import {
+  clerkEnabled,
+  devSignupEnabled,
+  r2Enabled,
+  env,
+  llmEnabled,
+  geminiEnabled,
+  stripeEnabled,
+  testPaymentsEnabled,
+} from '../env.js';
 import { requireUser } from '../auth.js';
 import { requireActiveSubscription } from '../middleware/subscription.js';
 import { authRouter } from './auth.js';
@@ -67,8 +76,10 @@ apiRouter.get('/config', (_req, res) => {
     liveEnabled: true,
     geminiEnabled,
     stripeEnabled,
-    /** Dev auth can create accounts here; with Clerk, Clerk owns registration. */
-    registrationEnabled: !clerkEnabled,
+    /** True when a visitor can create an account (Clerk, or dev sign-up when allowed). */
+    registrationEnabled: clerkEnabled || devSignupEnabled,
+    /** True when a plan may activate through a test-mode payment (no Stripe). */
+    testPaymentsEnabled,
     demo: clerkEnabled ? { email: env.demo.email } : { email: env.demo.email, password: env.demo.password },
   });
 });

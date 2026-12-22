@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { AlertTriangle, Loader2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 
@@ -12,7 +13,7 @@ const field =
  * whole journey (register → plan → pay → dashboard) is real, not simulated.
  */
 export default function DevSignUpForm({ onSuccess }: { onSuccess?: () => void }) {
-  const { signUpWithPassword } = useAuth();
+  const { config, signUpWithPassword } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,6 +38,23 @@ export default function DevSignUpForm({ onSuccess }: { onSuccess?: () => void })
       setBusy(false);
     }
   };
+
+  if (config.registrationEnabled === false) {
+    return (
+      <div className="space-y-3">
+        <p className="flex items-start gap-2 rounded-md bg-neutral-50 px-3 py-2.5 text-xs leading-relaxed text-neutral-800">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            New sign-ups are not open yet. No account can be created right now — please try again
+            later.
+          </span>
+        </p>
+        <Link href="/" className="text-xs font-semibold text-neutral-700 hover:underline">
+          Back to home
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="space-y-4">
