@@ -55,7 +55,7 @@ export default function Landing() {
       <HowItWorks />
 
       <section id="pricing" className="border-t border-neutral-200 bg-surface">
-        <div className="mx-auto max-w-content px-4 pt-20 sm:px-6 lg:px-8">
+        <div className="mx-auto px-4 pt-20 sm:px-6 lg:px-8">
           <SectionIntro
             kicker="Pricing"
             title="Priced per site. Pays for itself on the first bill."
@@ -64,7 +64,7 @@ export default function Landing() {
           />
         </div>
         {catalogue ? (
-          <div className="mx-auto max-w-content px-4 pb-20 pt-10 sm:px-6 lg:px-8">
+          <div className="mx-auto px-4 pb-20 pt-10 sm:px-6 lg:px-8">
           <PlansGrid
             plans={catalogue.plans}
             billingPeriod="monthly"
@@ -75,7 +75,7 @@ export default function Landing() {
           />
           </div>
         ) : (
-          <div className="mx-auto max-w-content px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mx-auto px-4 py-12 sm:px-6 lg:px-8">
             <div className="flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white py-16 text-sm text-neutral-600">
               {error ? (
                 <>
@@ -117,7 +117,7 @@ function SectionIntro({
   dark?: boolean;
 }) {
   return (
-    <div className={cx('max-w-2xl', center && 'mx-auto text-center')}>
+    <div className={cx('w-full', center && 'text-center')}>
       <p className={cx('text-sm font-semibold', dark ? 'text-[#f0b48f]' : 'text-accent-ink')}>{kicker}</p>
       <h2
         className={cx(
@@ -178,8 +178,8 @@ function Screenshot({
 function Hero() {
   return (
     <section className="eos-hero relative overflow-hidden">
-      <div className="relative mx-auto max-w-content px-4 pt-16 sm:px-6 sm:pt-24 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
+      <div className="relative w-full px-4 pt-16 sm:px-6 sm:pt-24 lg:px-8">
+        <div className="mx-auto text-center">
           <Link
             href="/features"
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80 backdrop-blur transition-colors hover:bg-white/10"
@@ -195,7 +195,7 @@ function Hero() {
               your business never hired.
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
+          <p className="mx-auto mt-6 text-base leading-relaxed text-white/70 sm:text-lg">
             EnerOS audits every bill, watches every site, tracks every contract and carbon tonne — and
             tells you exactly where the money is going. Built for UK SMEs with one site or a hundred.
           </p>
@@ -215,7 +215,7 @@ function Hero() {
           </p>
         </div>
 
-        <div className="relative mx-auto mt-14 max-w-6xl sm:mt-16">
+        <div className="relative mt-14 w-full sm:mt-16">
           <Screenshot
             name="dashboard"
             url="dashboard"
@@ -262,7 +262,7 @@ const SOURCES = [
 function DataSources() {
   return (
     <section className="border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-content flex-col items-center gap-5 px-4 py-10 sm:px-6 lg:flex-row lg:gap-10 lg:px-8">
+      <div className="mx-auto flex flex-col items-center gap-5 px-4 py-10 sm:px-6 lg:flex-row lg:gap-10 lg:px-8">
         <p className="shrink-0 text-sm font-medium text-neutral-500">Every number is grounded in</p>
         <div className="relative w-full overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
           <div className="eos-marquee flex w-max gap-10 whitespace-nowrap">
@@ -274,7 +274,7 @@ function DataSources() {
           </div>
         </div>
       </div>
-      <div className="mx-auto grid max-w-content grid-cols-2 gap-px overflow-hidden border-t border-neutral-200 bg-neutral-200 md:grid-cols-4">
+      <div className="mx-auto grid grid-cols-2 gap-px overflow-hidden border-t border-neutral-200 bg-neutral-200 md:grid-cols-4">
         {[
           ['10', 'deterministic checks on every invoice'],
           ['48', 'half-hours analysed per site, per day'],
@@ -373,7 +373,7 @@ function ProductTour() {
 
   return (
     <section id="tour" className="relative overflow-hidden bg-surface">
-      <div className="mx-auto max-w-content px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+      <div className="mx-auto px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
         <SectionIntro
           kicker="Product tour"
           title="Everything a full-time energy manager would do."
@@ -455,7 +455,7 @@ function ProductTour() {
 function Pillars() {
   return (
     <section id="features" className="border-y border-neutral-200 bg-white">
-      <div className="mx-auto max-w-content px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+      <div className="mx-auto px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionIntro
             kicker="Features"
@@ -537,7 +537,7 @@ const SPOTLIGHTS = [
 function Spotlights() {
   return (
     <section className="bg-white">
-      <div className="mx-auto max-w-content space-y-24 px-4 py-20 sm:px-6 sm:py-28 lg:px-8">
+      <div className="mx-auto space-y-24 px-4 py-20 sm:px-6 sm:py-28 lg:px-8">
         {SPOTLIGHTS.map((s, i) => (
           <div key={s.shot} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
             <div className={cx(i % 2 === 1 && 'lg:order-2')}>
@@ -567,7 +567,7 @@ function Spotlights() {
 function Principles() {
   return (
     <section className="eos-hero relative overflow-hidden">
-      <div className="relative mx-auto max-w-content px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+      <div className="relative w-full px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
         <SectionIntro
           kicker="How we earn your trust"
           title="The engine decides. The AI explains. You approve."
@@ -628,7 +628,7 @@ const STEPS = [
 function HowItWorks() {
   return (
     <section id="how-it-works" className="bg-white">
-      <div className="mx-auto max-w-content px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+      <div className="mx-auto px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
         <SectionIntro
           kicker="How it works"
           title="Prove the saving first. Subscribe second."
@@ -685,7 +685,7 @@ function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section className="border-t border-neutral-200 bg-white">
-      <div className="mx-auto grid max-w-content gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:px-8">
+      <div className="mx-auto grid gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:px-8">
         <SectionIntro
           kicker="FAQ"
           title="Questions owners ask us."
@@ -717,8 +717,8 @@ function Faq() {
 function FinalCta() {
   return (
     <section className="bg-white px-4 pb-20 sm:px-6 lg:px-8">
-      <div className="eos-hero relative mx-auto max-w-content overflow-hidden rounded-[28px] px-6 py-14 text-center sm:px-12 sm:py-20">
-          <div className="relative mx-auto max-w-2xl">
+      <div className="eos-hero relative w-full overflow-hidden rounded-[28px] px-6 py-14 text-center sm:px-12 sm:py-20">
+          <div className="relative w-full">
           <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
             Start with the bill in your hand.
           </h2>

@@ -22,19 +22,19 @@ export default function PricingPage() {
   return (
     <>
       <section className="relative overflow-hidden border-b border-neutral-200">
-        <div className="mx-auto max-w-content px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mx-auto px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold tracking-wide text-neutral-600">Pricing</p>
           <h1 className="text-text-1 mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
             One price per site. No seats, no setup fee.
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-600">
+          <p className="mt-4 text-sm leading-relaxed text-neutral-600">
             Pick the plan that matches how much of the workflow you want EnerOS to own. Start with
             the free bill check — you only choose a plan once you have an account.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-content px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto px-4 py-12 sm:px-6 lg:px-8">
         {error && (
           <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-neutral-600">
             Live pricing could not be loaded ({error}). Plans start at £29 per site per month.
@@ -57,7 +57,7 @@ export default function PricingPage() {
       </section>
 
       <section className="border-t border-neutral-200 bg-neutral-50">
-        <div className="mx-auto max-w-content px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto px-4 py-12 sm:px-6 lg:px-8">
           <h2 className="text-lg font-semibold tracking-tight text-ink-900">What happens next</h2>
           <ol className="mt-4 grid gap-3 text-sm text-neutral-600 md:grid-cols-4">
             {[

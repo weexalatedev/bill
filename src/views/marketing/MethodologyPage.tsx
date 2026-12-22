@@ -33,12 +33,12 @@ export default function MethodologyPage() {
   return (
     <>
       <section className="relative overflow-hidden border-b border-neutral-200">
-        <div className="mx-auto max-w-content px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mx-auto px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold tracking-wide text-neutral-600">Methodology</p>
-          <h1 className="text-text-1 mt-2 max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+          <h1 className="text-text-1 mt-2 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
             How we check a bill, and what we refuse to claim.
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-700">
+          <p className="mt-4 text-sm leading-relaxed text-neutral-700">
             Every figure EnerOS shows is labelled <strong>verified</strong>, <strong>estimated</strong>{' '}
             or an <strong>issue</strong>, and the arithmetic behind it is one click away.
           </p>
@@ -46,7 +46,7 @@ export default function MethodologyPage() {
       </section>
 
       <section className="border-b border-neutral-200">
-        <div className="mx-auto grid max-w-content gap-4 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:px-8">
+        <div className="mx-auto grid gap-4 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:px-8">
           {CHECKS.map(({ title, body }) => (
             <div key={title} className="rounded-xl border border-neutral-200 bg-white p-5">
               <span className="grid h-9 w-9 place-items-center rounded-md border border-neutral-200 text-ink-900">
@@ -59,7 +59,7 @@ export default function MethodologyPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-content px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-ink-900">
